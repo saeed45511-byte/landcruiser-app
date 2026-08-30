@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة الاستثمار الرقمية</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+        body { background-color: #0d1117; color: #c9d1d9; }
+
+        /* 1. واجهة الدخول والتسجيل */
+        #auth-screen {
+            min-height: 100vh; background: linear-gradient(135deg, #0f172a, #1e293b);
+            display: flex; justify-content: center; align-items: center; padding: 20px;
+        }
+        .auth-box {
+            background: #161b22; border: 1px solid #30363d; border-radius: 15px; padding: 25px;
+            width: 100%; max-width: 420px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .auth-header { text-align: center; margin-bottom: 20px; }
+        .auth-header h2 { color: #58a6ff; font-size: 22px; }
+        .auth-tabs { display: flex; margin-bottom: 20px; border-bottom: 2px solid #30363d; }
+        .auth-tab-btn {
+            flex: 1; padding: 10px; border: none; background: none; font-weight: bold;
+            cursor: pointer; color: #8b949e; font-size: 15px;
+        }
+        .auth-tab-btn.active { color: #58a6ff; border-bottom: 3px solid #58a6ff; }
+
+        .form-group { margin-bottom: 15px; text-align: right; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 13px; color: #c9d1d9; }
+        .form-group input {
+            width: 100%; padding: 11px; border: 1px solid #30363d; border-radius: 8px;
+            background: #0d1117; color: #fff; font-size: 14px; outline: none;
+        }
+        .form-group input:focus { border-color: #58a6ff; }
+
+        .btn-action {
+            width: 100%; padding: 12px; border: none; border-radius: 10px;
+            font-weight: bold; cursor: pointer; color: white; margin-top: 8px; font-size: 15px;
+            transition: 0.2s; display: inline-block; text-align: center; text-decoration: none;
+        }
+        .btn-deposit { background-color: #238636; }
+        .btn-deposit:hover { background-color: #2ea043; }
+        .btn-primary { background-color: #1f6beb; }
+        .btn-danger { background-color: #da3633; }
+
+        /* 2. الشاشة الرئيسية للمستخدم */
+        #app-screen { display: none; padding-bottom: 80px; }
+        .top-header {
+            background: linear-gradient(135deg, #161b22, #0d1117);
+            color: white; padding: 25px 15px; text-align: center;
+            border-bottom: 1px solid #30363d; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px;
+        }
+        .balance-card {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid #30363d;
+            border-radius: 12px; padding: 15px; margin-top: 15px;
+        }
+        .balance-card .amount { font-size: 28px; font-weight: bold; color: #3fb950; }
+
+        .tab-content { display: none; padding: 15px; }
+        .tab-content.active { display: block; }
+
+        .info-card {
+            background: #161b22; border: 1px solid #30363d; padding: 18px; border-radius: 12px;
+            margin-bottom: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .status-badge {
+            display: inline-block; padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: bold; margin-top: 5px;
+        }
+        .status-pending { background: #d97706; color: #fff; }
+        .status-approved { background: #238636; color: #fff; }
+
+        /* العداد والتعدين */
+        .timer-container {
+            text-align: center; background: #0d1117; border: 1px dashed #388bfd;
+            border-radius: 12px; padding: 20px; margin-top: 10px;
+        }
+        .timer-display { font-size: 26px; font-weight: bold; color: #58a6ff; letter-spacing: 2px; margin: 10px 0; }
+
+        /* رفع الصور والمعاينة */
+        .doc-upload-box {
+            border: 2px dashed #30363d; border-radius: 10px; padding: 20px;
+            text-align: center; background: #0d1117; margin-top: 10px; cursor: pointer; position: relative;
+        }
+        .doc-upload-box input[type="file"] { position: absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+        .upload-preview { max-width: 100%; max-height: 120px; margin-top: 10px; border-radius: 6px; display: none; }
+
+        /* الدردشة والقسائم */
+        .chat-box {
+            height: 220px; background: #0d1117; border: 1px solid #30363d; border-radius: 8px;
+            padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px;
+        }
+        .chat-msg { max-width: 85%; padding: 10px 14px; border-radius: 10px; font-size: 13px; line-height: 1.4; }
+        .chat-msg.user { background: #1f6beb; color: white; align-self: flex-start; }
+        .chat-msg.admin { background: #238636; color: white; align-self: flex-end; }
+        .chat-msg img { max-width: 100%; border-radius: 6px; margin-top: 8px; border: 1px solid rgba(255,255,255,0.2); }
+
+        /* 3. شاشة لوحة تحكم الأدمن */
+        #admin-screen { display: none; padding: 20px; background: #0d1117; min-height: 100vh; }
+        .admin-card { background: #161b22; border: 1px solid #30363d; padding: 15px; border-radius: 10px; margin-bottom: 15px; }
+
+        /* شريط التنقل السفلي */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0; height: 65px;
+            background: #161b22; border-top: 1px solid #30363d; display: flex;
+            justify-content: space-around; align-items: center; z-index: 1000;
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center;
+            color: #8b949e; text-decoration: none; font-size: 11px; cursor: pointer;
+            border: none; background: none; width: 20%;
+        }
+        .nav-item.active { color: #58a6ff; font-weight: bold; }
+        .nav-item i { font-size: 18px; margin-bottom: 3px; }
+    </style>
+</head>
+<body>
+
+    <!-- 1. تسجيل الدخول والتسجيل -->
+    <div id="auth-screen">
+        <div class="auth-box">
+            <div class="auth-header">
+                <h2>منصة الاستثمار الرقمية</h2>
+                <small style="color: #3fb950;">احصل على 100 YER مكافأة فور التسجيل!</small>
+            </div>
+
+            <div class="auth-tabs">
+                <button class="auth-tab-btn active" onclick="toggleAuth('login')">تسجيل الدخول</button>
+                <button class="auth-tab-btn" onclick="toggleAuth('register')">إنشاء حساب</button>
+            </div>
+
+            <!-- نموذج الدخول -->
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>البريد الإلكتروني:</label>
+                    <input type="email" id="login-email" required placeholder="example@email.com">
+                </div>
+                <div class="form-group">
+                    <label>كلمة المرور:</label>
+                    <input type="password" id="login-password" required placeholder="أدخل كلمة المرور">
+                </div>
+                <button type="submit" class="btn-action btn-primary">دخول الحساب</button>
+            </form>
+
+            <!-- نموذج التسجيل المعدل ليشمل تأكيد كلمة المرور والإحالة -->
+            <form id="register-form" style="display: none;" onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label>الاسم الكامل:</label>
+                    <input type="text" id="reg-name" required placeholder="الاسم الرباعي">
+                </div>
+                <div class="form-group">
+                    <label>البريد الإلكتروني:</label>
+                    <input type="email" id="reg-email" required placeholder="example@email.com">
+                </div>
+                <div class="form-group">
+                    <label>كلمة المرور:</label>
+                    <input type="password" id="reg-pass" required placeholder="كلمة المرور">
+                </div>
+                <div class="form-group">
+                    <label>تأكيد كلمة المرور:</label>
+                    <input type="password" id="reg-confirm-pass" required placeholder="أعد كتابة كلمة المرور">
+                </div>
+                <div class="form-group" id="ref-code-group">
+                    <label>رمز الإحالة (إن وجد):</label>
+                    <input type="text" id="reg-ref-code" placeholder="رمز الداعي">
+                </div>
+                <button type="submit" class="btn-action btn-deposit">إنشاء حساب جديد</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. واجهة المستخدم -->
+    <div id="app-screen">
+        <div class="top-header">
+            <h2>منصة الأرباح الاستثمارية</h2>
+            <div class="balance-card">
+                <h3>إجمالي الرصيد المتاح</h3>
+                <div class="amount" id="user-balance">100 YER</div>
+                <small style="color:#8b949e;">المكافأة والأرباح المتاحة</small>
+            </div>
+        </div>
+
+        <!-- الرئيسية -->
+        <div id="tab-home" class="tab-content active">
+            <div class="info-card">
+                <h4><i class="fa-solid fa-shield-halved" style="color:#58a6ff;"></i> حالة توثيق الحساب:</h4>
+                <div id="kyc-status-container">
+                    <span class="status-badge status-pending" id="user-kyc-badge">غير موثق</span>
+                </div>
+            </div>
+
+            <!-- عرض الباقات النشطة للمستخدم حتى يعرف أين ذهب مبلغ الاستثمار -->
+            <div class="info-card" id="active-plans-card">
+                <h4><i class="fa-solid fa-chart-line" style="color:#3fb950;"></i> الباقات الاستثمارية النشطة:</h4>
+                <div id="active-plans-list" style="margin-top:10px;">
+                    <p style="font-size:12px; color:#8b949e;">لا توجد باقات استثمارية نشطة حالياً.</p>
+                </div>
+            </div>
+
+            <div class="info-card">
+                <h4><i class="fa-solid fa-rotate-right" style="color:#3fb950;"></i> جولة أرباح التعدين المستمرة:</h4>
+                <div class="timer-container">
+                    <p style="font-size:13px; color:#8b949e;">انقر لبدء الدورة الزمنية وجني 50 YER تلقائياً:</p>
+                    <div class="timer-display" id="mining-timer">24:00:00</div>
+                    <button class="btn-action btn-deposit" id="start-mining-btn" onclick="startMining()">
+                        <i class="fa-solid fa-play"></i> بدء التعدين
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- الباقات -->
+        <div id="tab-plans" class="tab-content">
+            <h3>باقات الاستثمار المتاحة</h3>
+            
+            <div class="info-card" style="margin-top:10px;">
+                <h4>باقة البداية (البرونزية)</h4>
+                <p style="color:#8b949e; font-size:13px;">المبلغ: 1,000 YER</p>
+                <p style="color:#3fb950; font-weight:bold; margin:5px 0;">الربح اليومي: 2% (20 YER/يومياً)</p>
+                <button class="btn-action btn-primary" onclick="subscribePlan('باقة البداية (البرونزية)', 1000, 20)">اشتراك الآن</button>
+            </div>
+
+            <div class="info-card">
+                <h4>باقة النمو (الفضية)</h4>
+                <p style="color:#8b949e; font-size:13px;">المبلغ: 5,000 YER</p>
+                <p style="color:#3fb950; font-weight:bold; margin:5px 0;">الربح اليومي: 3.5% (175 YER/يومياً)</p>
+                <button class="btn-action btn-primary" onclick="subscribePlan('باقة النمو (الفضية)', 5000, 175)">اشتراك الآن</button>
+            </div>
+
+            <div class="info-card">
+                <h4>الباقة الاحترافية (الذهبية)</h4>
+                <p style="color:#8b949e; font-size:13px;">المبلغ: 10,000 YER</p>
+                <p style="color:#3fb950; font-weight:bold; margin:5px 0;">الربح اليومي: 5% (500 YER/يومياً)</p>
+                <button class="btn-action btn-primary" onclick="subscribePlan('الباقة الاحترافية (الذهبية)', 10000, 500)">اشتراك الآن</button>
+            </div>
+        </div>
+
+        <!-- الإحالة -->
+        <div id="tab-referral" class="tab-content">
+            <h3>فريق الإحالة ودعوة الأصدقاء</h3>
+            <div class="info-card" style="margin-top:10px;">
+                <h4>اربح 100 YER عن كل صديق يقوم بالدخول والتسجيل عبر رابطك!</h4>
+                <div style="margin-top:15px;">
+                    <label style="font-size:12px;">رابط الإحالة الخاص بك:</label>
+                    <input type="text" id="my-ref-link" style="width:100%; padding:10px; background:#0d1117; border:1px solid #30363d; color:#fff; border-radius:6px; margin:8px 0;" readonly>
+                    <button class="btn-action btn-primary" onclick="copyRefLink()">نسخ رابط الإحالة</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- المحفظة والدردشة -->
+        <div id="tab-wallet" class="tab-content">
+            <h3>المحفظة والسحب/الإيداع</h3>
+            
+            <div class="info-card" style="margin-top:10px;">
+                <h4>إيداع عبر قسائم الكريمي / الحوالات</h4>
+                <input type="number" id="deposit-amount" placeholder="أدخل مبلغ الإيداع" style="margin:10px 0; width:100%; padding:10px; background:#0d1117; border:1px solid #30363d; color:#fff; border-radius:8px;">
+                <label style="font-size:12px;">صورة قسيمة التحويل:</label>
+                <input type="file" id="deposit-file" accept="image/*" style="margin:8px 0; width:100%;">
+                <button class="btn-action btn-deposit" onclick="submitDeposit()">إرسال القسيمة للإدارة</button>
+            </div>
+
+            <div class="info-card">
+                <h4>طلب سحب الأرباح</h4>
+                <input type="number" id="withdraw-amount" placeholder="أدخل مبلغ السحب" style="margin:10px 0; width:100%; padding:10px; background:#0d1117; border:1px solid #30363d; color:#fff; border-radius:8px;">
+                <button class="btn-action btn-danger" onclick="requestWithdraw()">تقديم طلب السحب</button>
+            </div>
+
+            <div class="info-card">
+                <h4><i class="fa-solid fa-comments" style="color:#58a6ff;"></i> دردشة الدعم واستلام القسائم</h4>
+                <div class="chat-box" id="user-chat-box"></div>
+                <div style="display:flex; gap:5px;">
+                    <input type="text" id="user-chat-input" placeholder="اكتب رسالتك للدعم..." style="flex:1; padding:8px; background:#0d1117; border:1px solid #30363d; color:#fff; border-radius:6px;">
+                    <button class="btn-action btn-primary" style="width:auto; margin:0;" onclick="sendUserMessage()">إرسال</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- حسابي (التوثيق) -->
+        <div id="tab-profile" class="tab-content">
+            <h3>تحقيق الشخصية وتوثيق الحساب (KYC)</h3>
+            
+            <div class="info-card" id="kyc-form-container" style="margin-top:10px;">
+                <div class="form-group">
+                    <label>الاسم الرباعي الكامل:</label>
+                    <input type="text" id="kyc-fullname" placeholder="أدخل الاسم الرباعي">
+                </div>
+                <div class="form-group">
+                    <label>رقم الهوية الوطنية / الهوية الشخصية:</label>
+                    <input type="text" id="kyc-id-number" placeholder="أدخل رقم الهوية">
+                </div>
+
+                <div class="form-group">
+                    <label>الجانب الأمامي للوثيقة:</label>
+                    <div class="doc-upload-box">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <p style="font-size:13px;">تحميل الصورة الأمامية</p>
+                        <input type="file" id="kyc-front-file" accept="image/*" onchange="previewImage(event, 'front-preview')">
+                        <img id="front-preview" class="upload-preview">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>الجهة الخلفية للوثيقة:</label>
+                    <div class="doc-upload-box">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <p style="font-size:13px;">تحميل الصورة الخلفية</p>
+                        <input type="file" id="kyc-back-file" accept="image/*" onchange="previewImage(event, 'back-preview')">
+                        <img id="back-preview" class="upload-preview">
+                    </div>
+                </div>
+
+                <button class="btn-action btn-deposit" id="submit-kyc-btn" style="margin-top:15px;" onclick="submitKYC()">إرسال المستندات للتحقق</button>
+            </div>
+
+            <div class="info-card" id="kyc-approved-msg" style="display:none; text-align:center; padding:30px;">
+                <i class="fa-solid fa-circle-check" style="font-size:50px; color:#238636; margin-bottom:10px;"></i>
+                <h3 style="color:#238636;">تم توثيق حسابك بنجاح!</h3>
+                <p style="color:#8b949e; font-size:13px; margin-top:5px;">حسابك الآن موثق بالكامل وتستطيع سحب أرباحك ومكافآتك بكل سهولة.</p>
+            </div>
+
+            <button class="btn-action btn-danger" style="margin-top:15px;" onclick="logout()">تسجيل الخروج</button>
+        </div>
+
+        <div class="bottom-nav">
+            <button class="nav-item active" onclick="switchTab('home')"><i class="fa-solid fa-house"></i><span>الرئيسية</span></button>
+            <button class="nav-item" onclick="switchTab('plans')"><i class="fa-solid fa-layer-group"></i><span>الباقات</span></button>
+            <button class="nav-item" onclick="switchTab('referral')"><i class="fa-solid fa-share-nodes"></i><span>الإحالة</span></button>
+            <button class="nav-item" onclick="switchTab('wallet')"><i class="fa-solid fa-wallet"></i><span>المحفظة</span></button>
+            <button class="nav-item" onclick="switchTab('profile')"><i class="fa-solid fa-user-shield"></i><span>حسابي</span></button>
+        </div>
+    </div>
+
+    <!-- 3. لوحة تحكم الأدمن -->
+    <div id="admin-screen">
+        <h2 style="color:#58a6ff; margin-bottom:10px;">لوحة تحكم الأدمن (الإدارة)</h2>
+        <button class="btn-action btn-danger" style="width:auto; margin-bottom:15px;" onclick="logout()">تسجيل الخروج</button>
+
+        <!-- طلبات الإيداع مع إمكانية التنزيل بالجودة العالية -->
+        <div class="admin-card">
+            <h3><i class="fa-solid fa-money-bill-transfer" style="color:#3fb950;"></i> طلبات الإيداع المعلقة وقسائم التحويل</h3>
+            <div id="admin-deposits-list" style="margin-top:10px;"></div>
+        </div>
+
+        <!-- طلبات التوثيق KYC -->
+        <div class="admin-card">
+            <h3><i class="fa-solid fa-id-card" style="color:#58a6ff;"></i> طلبات التوثيق المعلقة</h3>
+            <div id="admin-kyc-list" style="margin-top:10px;"></div>
+        </div>
+
+        <!-- المحادثات وقسائم السحب -->
+        <div class="admin-card">
+            <h3><i class="fa-solid fa-comments"></i> دردشة الدعم وإرسال قسائم السحب</h3>
+            <div class="chat-box" id="admin-chat-box"></div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                <input type="text" id="admin-chat-input" placeholder="اكتب رداً..." style="padding:8px; background:#0d1117; border:1px solid #30363d; color:#fff; border-radius:6px;">
+                <input type="file" id="admin-receipt-file" accept="image/*" style="font-size:12px;">
+                <button class="btn-action btn-deposit" onclick="sendAdminMessage()">إرسال الرد / القسيمة</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ADMIN_EMAIL = "admin@site.com";
+        const ADMIN_PASS = "Admin123";
+        let timerInterval = null;
+
+        window.onload = function() {
+            // التقاط الإحالة تلقائياً من الرابط عند الدخول
+            const urlParams = new URLSearchParams(window.location.search);
+            const refCode = urlParams.get('ref');
+            if (refCode) {
+                toggleAuth('register');
+                let refInput = document.getElementById('reg-ref-code');
+                refInput.value = refCode;
+                refInput.readOnly = true;
+                refInput.style.borderColor = '#3fb950';
+            }
+
+            const activeUser = localStorage.getItem('activeUser');
+            if (activeUser) {
+                let u = JSON.parse(activeUser);
+                if (u.email === ADMIN_EMAIL) {
+                    showAdminScreen();
+                } else {
+                    showAppScreen(u);
+                }
+            }
+            renderChat();
+        };
+
+        function toggleAuth(type) {
+            let btns = document.querySelectorAll('.auth-tab-btn');
+            btns.forEach(b => b.classList.remove('active'));
+            if (type === 'login') {
+                btns[0].classList.add('active');
+                document.getElementById('login-form').style.display = 'block';
+                document.getElementById('register-form').style.display = 'none';
+            } else {
+                btns[1].classList.add('active');
+                document.getElementById('login-form').style.display = 'none';
+                document.getElementById('register-form').style.display = 'block';
+            }
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value;
+            const email = document.getElementById('reg-email').value.trim().toLowerCase();
+            const pass = document.getElementById('reg-pass').value;
+            const confirmPass = document.getElementById('reg-confirm-pass').value;
+            const refCode = document.getElementById('reg-ref-code').value;
+
+            if (pass !== confirmPass) {
+                alert("كلمتا المرور غير متطابقتين! يرجى التأكد وإعادة المحاولة.");
+                return;
+            }
+
+            let users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+            if (users.some(u => u.email === email)) {
+                alert("هذا البريد مسجل مسبقاً!");
+                return;
+            }
+
+            // إضافة مكافأة الإحالة للداعي إذا وجد
+            if (refCode) {
+                let referrer = users.find(u => btoa(u.email).substring(0, 8) === refCode);
+                if (referrer) {
+                    referrer.balance += 100;
+                }
+            }
+
+            const userData = { name: name, email: email, pass: pass, balance: 100, kyc: 'غير موثق', plans: [] };
+            users.push(userData);
+            localStorage.setItem('registeredUsers', JSON.stringify(users));
+            localStorage.setItem('activeUser', JSON.stringify(userData));
+
+            alert("تم إنشاء حسابك بنجاح وحصولك على 100 YER!");
+            showAppScreen(userData);
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            const pass = document.getElementById('login-password').value;
+
+            if (email === ADMIN_EMAIL && pass === ADMIN_PASS) {
+                let adminUser = { email: ADMIN_EMAIL };
+                localStorage.setItem('activeUser', JSON.stringify(adminUser));
+                showAdminScreen();
+                return;
+            }
+
+            let users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+            const foundUser = users.find(u => u.email === email && u.pass === pass);
+
+            if (foundUser) {
+                localStorage.setItem('activeUser', JSON.stringify(foundUser));
+                showAppScreen(foundUser);
+            } else {
+                alert("بيانات الدخول غير صحيحة!");
+            }
+        }
+
+        function showAppScreen(user) {
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('app-screen').style.display = 'block';
+            
+            let users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+            let latest = users.find(u => u.email === user.email) || user;
+            
+            document.getElementById('user-balance').innerText = latest.balance + ' YER';
+            document.getElementById('kyc-fullname').value = latest.name || '';
+
+            // رابط الإحالة الخاص بالمستخدم
+            let currentUrl = window.location.href.split('?')[0];
+            let refCode = btoa(latest.email).substring(0, 8);
+            document.getElementById('my-ref-link').value = currentUrl + '?ref=' + refCode;
+
+            updateKYCUI(latest.kyc || 'غير موثق');
+            renderUserPlans(latest);
+            checkAndContinueMining();
+        }
+
+        function showAdminScreen() {
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('app-screen').style.display = 'none';
+            document.getElementById('admin-screen').style.display = 'block';
+            loadAdminKYCList();
+            loadAdminDepositsList();
+        }
+
+        /* 1. التعدين المستمر */
+        function startMining() {
+            let user = JSON.parse(localStorage.getItem('activeUser'));
+            let startTime = localStorage.getItem('miningStart_' + user.email);
+
+            if (!startTime) {
+                startTime = Date.now();
+                localStorage.setItem('miningStart_' + user.email, startTime);
+            }
+
+            runMiningTimer(startTime);
+        }
+
+        function checkAndContinueMining() {
+            let user = JSON.parse(localStorage.getItem('activeUser'));
+            if (!user) return;
+            let startTime = localStorage.getItem('miningStart_' + user.email);
+
+            if (startTime) {
+                runMiningTimer(parseInt(startTime));
+            }
+        }
+
+        function runMiningTimer(startTime) {
+            let btn = document.getElementById('start-mining-btn');
+            btn.disabled = true;
+            btn.innerText = "جاري التعدين المستمر...";
+
+            const totalDuration = 24 * 60 * 60 * 1000;
+
+            clearInterval(timerInterval);
+            timerInterval = setInterval(function () {
+                let elapsedTime = Date.now() - startTime;
+                let remainingTime = totalDuration - elapsedTime;
+
+                if (remainingTime <= 0) {
+                    clearInterval(timerInterval);
+                    let user = JSON.parse(localStorage.getItem('activeUser'));
+                    localStorage.removeItem('miningStart_' + user.email);
+
+                    updateUserBalance(user.email, 50);
+
+                    document.getElementById('mining-timer').textContent = "24:00:00";
+                    btn.disabled = false;
+                    btn.innerText = "بدء التعدين";
+                    alert("تهانينا! اكتملت الدورة وتمت إضافة 50 YER إلى رصيدك الأساسي.");
+                } else {
+                    let seconds = Math.floor((remainingTime / 1000) % 60);
+                    let minutes = Math.floor((remainingTime / (1000 * 60)) % 60);
+                    let hours = Math.floor((remainingTime / (1000 * 60 * 60)) % 24);
+
+                    hours = hours < 10 ? "0" + hours : hours;
+                    minutes = minutes < 10 ? "0" + minutes : minutes;
+                    seconds = seconds < 10 ? "0" + seconds : seconds;
+
+                    document.getElementById('mining-timer').textContent = hours + ":" + minutes + ":" + seconds;
+                }
+            }, 1000);
+        }
+
+        function updateUserBalance(email, amountToAdd) {
+            let users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+            let idx = users.findIndex(u => u.email === email);
+            if (idx !== -1) {
+                users[idx].balance += amountToAdd;
+                localStorage.setItem('registeredUsers', JSON.stringify(users));
+
+                let active = JSON.parse(localStorage.getItem('activeUser'));
+                if (active && active.email === email) {
+                    active.balance = users[idx].balance;
+                    localStorage.setItem('activeUser', JSON.stringify(active));
+                    document.getElementById('user-balance').innerText = active.balance + ' YER';
+                }
+            }
+        }
+
+        /* 2. باقات الاستثمار والعرض بالصفحة الرئيسية */
+        function subscribePlan(planName, price, dailyProfit) {
+            let user = JSON.parse(localStorage.getItem('activeUser'));
+            let users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+            let current = users.find(u => u.email === user.email);
+
+            if (current.balance < price) {
+                alert("رصيدك الحالي غير كافٍ للاشتراك في هذه الباقة! يرجى الإيداع أولاً.");
+                return;
+            }
+
+            current.balance -= price;
+            if(!current.plans) current.plans = [];
+            current.plans.push({ name: planName, price: price, dailyProfit: dailyProfit, date: new Date().toLocaleDateString('ar-EG') });
+
+            localStorage.setItem('registeredUsers', JSON.stringify(users));
+            user.balance = current.balance;
+            user.plans = current.plans;
+            localStorage.setItem('activeUser', JSON.stringify(user));
+
+            document.getElementById('user-balance').innerText = user.balance + ' YER';
+            renderUserPlans(user);
+
+            alert("تم الاشتراك في " + planName + " بنجاح! تم خصم " + price + " YER وستحصل على " + dailyProfit + " YER يومياً.");
+        }
+
+        function renderUserPlans(user) {
+            let container = document.getElementById('active-plans-list');
+            if(!user.plans || user.plans.length === 0) {
+                container.innerHTML = '<p style="font-size:12px; color:#8b949e;">لا توجد باقات استثمارية نشطة حالياً.</p>';
+                return;
+            }
+
+            container.innerHTML = '';
+            user.plans.forEach(p => {
+                let div = document.createElement('div');
+                div.style.cssText = 'background:#0d1117; border:1px solid #30363d; border-radius:8px; padding:10px; margin-bottom:8px;';
+                div.innerHTML = `
+                    <p style="font-weight:bold; color:#58a6ff;">${p.name}</p>
+                    <p style="font-size:12px; color:#8b949e;">قيمة الاستثمار: ${p.price} YER</p>
+                    <p style="font-size:12px; color:#3fb950; font-weight:bold;">العائد اليومي: +${p.dailyProfit} YER/يومياً</p>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        /* 3. التوثيق KYC */
+        function submitKYC() {
+            let user = JSON.parse(localStorage.getItem('activeUser'));
+            let users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+            let idx = users.findIndex(u => u.email === user.email);
+
+            if (idx !== -1) {
+                users[idx].kyc = 'قيد التدقيق';
+                localStorage.setItem('registeredUsers', JSON.stringify(users));
+                user.kyc = 'قيد التدقيق';
+                localStorage.setItem('activeUser', JSON.stringify(user));
+            }
+
+            updateKYCUI('قيد التدقيق');
+            alert("تم إرسال مستندات التحقق للتحقق من قبل الأدمن!");
+        }
+
+        function updateKYCUI(status) {
+            let badge = document.getElementById('user-kyc-badge');
+            let formContainer = document.getElementById('kyc-form-container');
+            let approvedMsg = document.getElementById('kyc-approved-msg');
+
+            if (status === 'مقبول') {
+                badge.className = 'status-badge status-approved';
+                badge.innerText = 'تم التوثيق';
+                formContainer.style.display = 'none';
+                approvedMsg.style.display = 'block';
+            } else if (status === 'قيد التدقيق') {
+                badge.className = 'status-badge status-pending';
+                badge.innerText = 'جاري المعالجة والتدقيق...';
+                formContainer.style.display = 'block';
+                approvedMsg.style.display = 'none';
+                document.getElementById('submit-kyc-btn').disabled = true;
+                document.getElementById('submit-kyc-btn').innerText = "جاري المعالجة والتدقيق...";
+            } else {
+                badge.className = 'status-badge status-pending';
+                badge.innerText = 'غير موثق';
+                formContainer.style.display = 'block';
+                approvedMsg.style.display = 'none';
+                document.getElementById('submit-kyc-btn').disabled = false;
+                document.getElementById('submit-kyc-btn').innerText = "إرسال المستندات للتحقق";
+            }
+        }
+
+        function loadAdminKYCList() {
+            let users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+            let list = document.getElementById('admin-kyc-list');
+            list.innerHTML = '';
+
+            let pending = users.filter(u => u.kyc === 'قيد التدقيق');
+            if (pending.length === 0) {
+                list.innerHTML = '<p style="font-size:12px; color:#8b949e;">لا توجد طلبات توثيق معلقة.</p>';
+                return;
+            }
+
+            pending.forEach(u => {
+                let div = document.createElement('div');
+                div.style.cssText = 'border-bottom:1px solid #30363d; padding:10px 0; display:flex; justify-content:space-between; align-items:center;';
+                div.innerHTML = `
+                    <div>
+                        <p style="font-weight:bold;">${u.name}</p>
+                        <small style="color:#8b949e;">${u.email}</small>
+                    </div>
+                    <button class="btn-action btn-deposit" style="width:auto; padding:5px 12px;" onclick="approveKYC('${u.email}')">قبول التوثيق</button>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function approveKYC(email) {
+            let users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+            let idx = users.findIndex(u => u.email === email);
+            if (idx !== -1) {
+                users[idx].kyc = 'مقبول';
+                localStorage.setItem('registeredUsers', JSON.stringify(users));
+
+                let active = JSON.parse(localStorage.getItem('activeUser'));
+                if (active && active.email === email) {
+                    active.kyc = 'مقبول';
+                    localStorage.setItem('activeUser', JSON.stringify(active));
+                }
+
+                alert("تم توثيق الحساب بنجاح!");
+                loadAdminKYCList();
+            }
+        }
+
+        /* 4. الإيداع وقسائم الصور مع زر فتح/تنزيل الجودة العالية */
+        function submitDeposit() {
+            let amt = document.getElementById('deposit-amount').value;
+            let fileInput = document.getElementById('deposit-file');
+            let file = fileInput.files[0];
+            let user = JSON.parse(localStorage.getItem('activeUser'));
+
+            if (!amt || !file) {
+                alert("يرجى كتابة المبلغ وإرفاق صورة القسيمة أولاً!");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                let deposits = JSON.parse(localStorage.getItem('pendingDeposits') || '[]');
+                deposits.push({
+                    id: Date.now(),
+                    email: user.email,
+                    name: user.name,
+                    amount: parseFloat(amt),
+                    image: e.target.result
+                });
+                localStorage.setItem('pendingDeposits', JSON.stringify(deposits));
+
+                alert("تم إرسال طلب الإيداع والقسيمة للإدارة بنجاح!");
+                document.getElementById('deposit-amount').value = '';
+                fileInput.value = '';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function loadAdminDepositsList() {
+            let deposits = JSON.parse(localStorage.getItem('pendingDeposits') || '[]');
+            let list = document.getElementById('admin-deposits-list');
+            list.innerHTML = '';
+
+            if (deposits.length === 0) {
+                list.innerHTML = '<p style="font-size:12px; color:#8b949e;">لا توجد طلبات إيداع معلقة حالياً.</p>';
+                return;
+            }
+
+            deposits.forEach(d => {
+                let div = document.createElement('div');
+                div.style.cssText = 'border:1px solid #30363d; border-radius:8px; padding:12px; margin-bottom:10px; background:#0d1117;';
+                div.innerHTML = `
+                    <p><strong>المستخدم:</strong> ${d.name} (${d.email})</p>
+                    <p style="color:#3fb950; font-weight:bold;">المبلغ المطلوب: ${d.amount} YER</p>
+                    <p style="font-size:12px; color:#8b949e; margin-top:5px;">صورة القسيمة:</p>
+                    <img src="${d.image}" style="max-width:100%; max-height:180px; border-radius:6px; margin:8px 0; border:1px solid #30363d;">
+                    
+                    <a href="${d.image}" download="receipt_${d.id}.png" target="_blank" class="btn-action btn-primary" style="margin-bottom:10px; font-size:13px; padding:8px;">
+                        <i class="fa-solid fa-download"></i> فتح / تنزيل القسيمة بجودة عالية
+                    </a>
+
+                    <div style="display:flex; gap:10px;">
+                        <button class="btn-action btn-deposit" onclick="approveDeposit(${d.id}, '${d.email}', ${d.amount})">تأكيد وقبول الإيداع</button>
+                        <button class="btn-action btn-danger" onclick="rejectDeposit(${d.id})">رفض</button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function approveDeposit(id, email, amount) {
+            updateUserBalance(email, amount);
+            removeDeposit(id);
+            alert("تم إضافه المبلغ لرصيد المستخدم بنجاح!");
+            loadAdminDepositsList();
+        }
+
+        function rejectDeposit(id) {
+            removeDeposit(id);
+            alert("تم رفض طلب الإيداع.");
+            loadAdminDepositsList();
+        }
+
+        function removeDeposit(id) {
+            let deposits = JSON.parse(localStorage.getItem('pendingDeposits') || '[]');
+            deposits = deposits.filter(d => d.id !== id);
+            localStorage.setItem('pendingDeposits', JSON.stringify(deposits));
+        }
+
+        /* 5. الدردشة والسحب */
+        function sendUserMessage() {
+            let input = document.getElementById('user-chat-input');
+            if (!input.value) return;
+            addMessage('user', input.value);
+            input.value = '';
+        }
+
+        function sendAdminMessage() {
+            let input = document.getElementById('admin-chat-input');
+            let fileInput = document.getElementById('admin-receipt-file');
+            let file = fileInput.files[0];
+
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    addMessage('admin', input.value || 'إليك قسيمة التحويل:', e.target.result);
+                    input.value = '';
+                    fileInput.value = '';
+                };
+                reader.readAsDataURL(file);
+            } else if (input.value) {
+                addMessage('admin', input.value);
+                input.value = '';
+            }
+        }
+
+        function addMessage(sender, text, imgUrl = null) {
+            let chat = JSON.parse(localStorage.getItem('chatMessages') || '[]');
+            chat.push({ sender: sender, text: text, img: imgUrl });
+            localStorage.setItem('chatMessages', JSON.stringify(chat));
+            renderChat();
+        }
+
+        function renderChat() {
+            let chat = JSON.parse(localStorage.getItem('chatMessages') || '[]');
+            let uBox = document.getElementById('user-chat-box');
+            let aBox = document.getElementById('admin-chat-box');
+
+            if (!uBox || !aBox) return;
+            uBox.innerHTML = ''; aBox.innerHTML = '';
+
+            chat.forEach(m => {
+                let div = document.createElement('div');
+                div.className = 'chat-msg ' + m.sender;
+                div.innerHTML = `<p>${m.text}</p>` + (m.img ? `<img src="${m.img}">` : '');
+                uBox.appendChild(div.cloneNode(true));
+                aBox.appendChild(div);
+            });
+        }
+
+        function requestWithdraw() {
+            let user = JSON.parse(localStorage.getItem('activeUser'));
+            let users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+            let current = users.find(u => u.email === user.email);
+
+            if (current.kyc !== 'مقبول') {
+                alert("عذراً! لا يمكنك سحب الأرباح أو المكافأة إلا بعد قبول توثيق الهوية (KYC) من قبل الأدمن.");
+                return;
+            }
+
+            let amt = document.getElementById('withdraw-amount').value;
+            if (!amt) { alert("يرجى إدخال مبلغ السحب أولاً."); return; }
+            
+            if (amt > current.balance) {
+                alert("رصيدك الحالي غير كافٍ لتنفيذ السحب!");
+                return;
+            }
+
+            alert("تم إرسال طلب السحب للإدارة بنجاح! سيتم إرسال القسيمة داخل صندوق المحادثة فور معالجتها.");
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('tab-' + tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        function previewImage(event, previewId) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const img = document.getElementById(previewId);
+                    img.src = e.target.result;
+                    img.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function copyRefLink() {
+            let copyText = document.getElementById("my-ref-link");
+            copyText.select();
+            document.execCommand("copy");
+            alert("تم نسخ رابط الإحالة بنجاح!");
+        }
+
+        function logout() {
+            localStorage.removeItem('activeUser');
+            location.reload();
+        }
+    </script>
+</body>
+</html>
